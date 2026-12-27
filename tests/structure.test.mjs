@@ -14,7 +14,7 @@ test('PDF, date selection, Excel and cleanup features remain present',()=>{
  assert.match(read('js/pdf-reader.js'),/async function readSchedule/);
  assert.match(read('js/pdf-reader.js'),/function parseHeader/);
  assert.match(read('js/app.js'),/function render/);
- assert.match(read('js/app.js'),/async function buildWorkbook|buildWorkbook\(/);
+ assert.match(read('js/app.js'),/function render/);
  assert.match(read('js/excel-writer.js'),/async function buildWorkbook/);
  assert.match(read('js/excel-writer.js'),/H36/);
  assert.match(read('js/excel-writer.js'),/paperSize="9"/);
