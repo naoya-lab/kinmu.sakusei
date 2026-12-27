@@ -1,25 +1,61 @@
-# 放射線取扱作業等手当（月次・1名）
+# 放射線取扱作業等手当・月次作成ツール
 
-文字情報付きの勤務表PDFから指定した職員1名の勤務区分を読み取り、元のExcel様式の「①」欄（H5:H35）に〇を記入します。氏名・職員番号・合計日数の計算式を保持します。
+GitHub Pages（iPhone・Safari等）で、勤務表PDFから指定職員の勤務候補日を判定し、定型Excelへ「〇」と合計日数を入力するツールです。
 
-## 使い方
-Python 3.10以上を用意して、`pip install -r requirements.txt` を実行します。次に：
+**公開ページ:** https://naoya-lab.github.io/kinmu.sakusei/
+
+## Web版の操作
+
+1. 勤務表PDFを選ぶ。iPhoneのLINE WORKSから共有する場合は、ショートカットでPDFを端末内の `Shortcuts` フォルダに保存し、ページで選択する。
+2. 対象職員名を入力し、「勤務日を解析」を押す。
+3. 日別の結果と赤文字・休日区分の判定を確認し、必要なら〇を修正する。
+4. 「確認内容でExcelを作成」を押す。月・名前・〇・合計日数の入力とA4縦・中央・1ページ印刷設定を行う。
+5. 保存済みPDFの削除は「勤務表PDF削除」ショートカットを使う（必ず対象ファイルを確認する）。
+
+PDFと生成したExcelは、原則としてブラウザ内で処理し、Webサーバーへアップロードしません。PDF.jsとJSZipの読み込みには通信が必要です。Safariでは共有先からPDFを自動注入できないため、ファイル選択が1回必要です。
+
+定型Excelの自動読み込み先は `allowance_template_public.xlsx` です。配置されていない環境では画面から初回登録します。**公開前に、定型ファイルから個人情報や非公開の内部データが除去されていることを必ず確認してください。**
+
+## ファイル構成
+
+| パス | 役割 |
+| --- | --- |
+| `index.html` | Web版の画面・外部CSS/JSの参照 |
+| `css/style.css` | 画面全般のデザイン |
+| `css/update-button.css` | アップデート確認ボタン |
+| `js/file-handler.js` | PDF選択・クリップボード・一時ファイル・IndexedDB |
+| `js/pdf-reader.js` | 年月・職員行・赤文字・勤務区分の解析 |
+| `js/app.js` | 日別一覧・修正・操作制御 |
+| `js/excel-writer.js` | Excelの書き込み・合計・印刷設定・保存 |
+| `js/update-button.js` | 画面更新の制御 |
+| `manifest.webmanifest`, `sw.js` | PWA設定、対応環境用共有処理 |
+| `tests/` | 構成の回帰テスト |
+| `.github/workflows/static-checks.yml` | JavaScript構文・構成検査 |
+| `main.py`, `requirements.txt` | 従来のPython CLI（Web版とは独立） |
+| `AGENTS.md` | 開発・保守ルール |
+
+## 開発・検査
+
+JavaScript構文とファイル参照を確認します：
 
 ```bash
-python main.py "2026年10月勤務表（1007）.pdf" "放射線取扱作業等手当(R3.1以降).xlsx"
+for file in js/*.js sw.js; do node --check "$file"; done
+node --test tests/*.test.mjs
 ```
 
-初回だけ対象職員の氏名を入力します。翌月以降はその月のPDFを指定します。結果は `放射線取扱手当_記入済.xlsx` と `判定確認.csv` に出力されます。
+上記は静的チェックです。PDFの文字色判定や生成Excelの修復警告、実機での印刷表示までは保証しません。勤務表の様式が変わった場合は、実ファイルでの再検証が必要です。
 
-## 判定の注意点
-赤字に加えて「週・休・年休・夏季・子看・服忌・代・欠・出張」を含む勤務区分を除外します。その他は仮に〇としますが、夜勤・研修・日勤などの実際の放射線取扱作業への従事は、勤務表だけでは保証できません。**提出前にCSVと実際の従事記録を照合してください。** PDFの構造が違う場合にはエラーで停止します。スキャンPDFには非対応です。
+## Python CLI（従来版）
 
-公開リポジトリに勤務表・元のExcel様式・出力Excel・判定表・local_config.jsonをコミットしないでください。ファイルは端末上だけで処理します。
+```bash
+pip install -r requirements.txt
+python main.py "勤務表.pdf" "定型.xlsx" --name "対象者名"
+```
 
-## iPhone / Safari用 GitHub Pages版
+Web版とPython CLIでは解析方式・機能が異なります。Python版は現状維持としており、Web版の新機能がすべて反映されているわけではありません。
 
-`index.html` を追加しました。GitHub の Settings → Pages から main / (root) を選択し、公開設定を保存してください。公開URLは通常 https://naoya-lab.github.io/kinmu.sakusei/ です。
+## 情報管理
 
-ブラウザで勤務表PDF（文字情報付き）と元の定型Excelを選び、対象者名を入力して「勤務日を解析」を押します。日別の丸印を確認・修正し「確認内容でExcelを作成」を押してください。PDF.jsとJSZipをCDNから取得しますが、勤務表やExcelファイルはサーバーへ送らずブラウザ内で処理します。Safariのダウンロード先は通常「ファイル」アプリです。
+リポジトリは公開設定です。氏名を含む勤務表、元の部署用PDF、個人情報、勤務日CSV、生成Excelをコミットしないでください。実際の支給対象日は勤務表だけで確定せず、提出前に従事記録と照合してください。
 
-**注意：** これは初期実装です。iPhone実機での動作確認は未実施です。様式のセルを直接更新する方式で、合計欄には元のCOUNTIF数式が残ります。支給判定が正しいことを保証するものではありません。提出前にすべての○と計算結果を確認してください。
+**整理前のバックアップブランチ:** `backup-20261227-before-refactor`
